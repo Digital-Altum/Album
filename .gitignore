@@ -1,0 +1,21 @@
+# Dependencias y archivos generados
+node_modules/
+/.next/
+/out/
+/coverage/
+next-env.d.ts
+*.tsbuildinfo
+*.log
+
+# Configuración local y credenciales
+.env
+.env.*
+!.env.example
+/.vercel/
+/supabase/.branches/
+/supabase/.temp/
+
+# Editor y sistema operativo
+/.idea/
+.DS_Store
+Thumbs.db
