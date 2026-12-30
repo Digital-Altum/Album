@@ -2,20 +2,20 @@
 
 ## Experiencia
 
-`/constelaciones` muestra las constelaciones accesibles y permite crear una con nombre, descripción y foto opcional. La cuenta comienza con la lista vacía. Las rutas `/constelaciones/[constellationId]` contienen su inicio, línea del tiempo, álbumes, lugares, favoritos y configuración. La ruta identifica el contexto, por lo que dos pestañas pueden abrir constelaciones distintas.
+`/constelaciones` muestra las constelaciones accesibles y permite crear una con nombre, descripción y foto opcional. La cuenta comienza con la lista vacía. Las rutas `/constelaciones/[constellationId]` contienen su inicio, recuerdos, álbumes, favoritos y configuración. La ruta identifica el contexto, por lo que dos pestañas pueden abrir constelaciones distintas.
 
 La persona que crea una constelación conserva la administración. Cada cuenta invitada puede consultar y aportar con su propia sesión. Si alguien sale o se le retira el acceso, su autoría y sus aportaciones se conservan. Eliminar una constelación la retira de la aplicación y corta su acceso. Las filas y los objetos se conservan para recuperación administrativa.
 
 ## Datos y permisos
 
-| Operación | Creador | Persona invitada |
-| --- | --- | --- |
-| Ver los recuerdos y la portada | Sí | Sí |
-| Guardar recuerdos, álbumes y lugares | Sí | Sí |
-| Editar o retirar recuerdos, álbumes y vínculos | Todos | Aportaciones propias |
-| Marcar favoritos | Propios | Propios |
-| Editar nombre, descripción y portada, invitar, retirar acceso y eliminar la constelación | Sí | — |
-| Salir de la constelación | — | Sí |
+| Operación                                                                                | Creador | Persona invitada     |
+| ---------------------------------------------------------------------------------------- | ------- | -------------------- |
+| Ver los recuerdos y la portada                                                           | Sí      | Sí                   |
+| Guardar recuerdos y álbumes                                                              | Sí      | Sí                   |
+| Editar o retirar recuerdos, álbumes y vínculos                                           | Todos   | Aportaciones propias |
+| Marcar favoritos                                                                         | Propios | Propios              |
+| Editar nombre, descripción y portada, invitar, retirar acceso y eliminar la constelación | Sí      | —                    |
+| Salir de la constelación                                                                 | —       | Sí                   |
 
 `spaces` almacena las constelaciones y su creador. `space_members` conserva el acceso de cada cuenta como registro interno. La aceptación y revocación se serializan con un bloqueo por constelación. PostgreSQL comprueba el tope de cinco personas en el momento de aceptar, contando al creador. Los accesos de lectura otorgados con `003` y `004` conservan su alcance anterior si ya existían.
 
@@ -25,7 +25,7 @@ Las URLs de archivos que emite Universo duran cinco minutos. Retirar el acceso c
 
 ## Invitaciones
 
-Cada enlace concede acceso a una persona. Permanece disponible hasta su uso o anulación, incluso si la constelación se llena y luego vuelve a tener lugar. Una invitación vinculada a un correo exige el enlace y una cuenta con esa dirección. Se entrega desde la aplicación de correo del creador por medio de un mensaje preparado, o se copia y se comparte por otro canal. La entrega se confirma y realiza en el cliente de correo. La base conserva el hash del token y el navegador usa una cookie HttpOnly de sesión para llevarlo a través del inicio de sesión.
+El creador introduce el correo de una cuenta existente y pulsa **Enviar invitación**. La persona la encuentra en **Solicitudes**. PostgreSQL comprueba el identificador y el correo de la cuenta y concede acceso solo al aceptar. Para invitar a alguien que todavía no tiene cuenta, se puede generar y copiar un enlace de un solo uso. La base conserva el hash del enlace y una cookie HttpOnly mantiene el token durante el inicio de sesión.
 
 ## Migración y recuperación
 
@@ -33,5 +33,6 @@ Cada enlace concede acceso a una persona. Permanece disponible hasta su uso o an
 2. `005` detiene la creación de espacios personales automáticos y convierte cada espacio personal con contenido en una constelación **Mis recuerdos**, accesible inicialmente a su titular. Conserva los identificadores, archivos, relaciones y favoritos. Los contenedores automáticos vacíos quedan ocultos. Los enlaces anteriores que ya vencieron se anulan. Los ya usados quedan consumidos.
 3. Si una constelación activa ya supera las cinco personas, `005` se revierte para que el responsable revise ese acceso antes de repetir. Cada archivo de migración es una transacción independiente. Después de publicar, ante un fallo corrige hacia adelante o restaura el respaldo en una instancia aislada antes de plantear la restauración del entorno activo. Mantén el bucket privado durante la recuperación.
 4. `006` convierte las colecciones antiguas en álbumes con los mismos IDs, relaciones y favoritos. Las rutas antiguas dentro de una constelación llevan al álbum equivalente.
+5. `012` añade las solicitudes internas y conserva los enlaces emitidos. `013` añade consultas acotadas para las portadas de álbumes, favoritos y recuerdos de aniversario. Las antiguas rutas de Lugares y Línea del tiempo redirigen y los registros previos se conservan en la base.
 
 Consulta [la guía de integración](pruebas-supabase.md) para verificar las cuentas, los enlaces, la navegación y Storage antes de publicar.

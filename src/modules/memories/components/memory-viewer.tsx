@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Trash2, MapPin, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2, Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -20,7 +20,6 @@ import type { Memory, Group } from "../lib/types";
 import { updateMemory, removeMemory } from "../api/mutations";
 import { assignMemory } from "@/modules/groups/api/mutations";
 import { FavoriteButton } from "@/modules/favorites/components/favorite-button";
-import { PlaceField } from "@/modules/places/components/place-field";
 import { useSpace } from "@/modules/constellations/components/space-provider";
 import { canContribute, canManageContribution } from "@/modules/constellations/lib/context";
 import { MemoryTransfer } from "./memory-transfer";
@@ -114,16 +113,8 @@ export function MemoryViewer({
           </div>
           <div className="grid content-start gap-4 p-6 pt-12">
             <DialogTitle>{memory.title}</DialogTitle>
-            <DialogDescription>
-              {formatDate(memory.captured_on)} {memory.location && "· " + memory.location}
-            </DialogDescription>
+            <DialogDescription>{formatDate(memory.captured_on)}</DialogDescription>
             {!demo && <p className="text-sm muted">Compartido por {memory.author_name}</p>}
-            {memory.location && (
-              <p className="flex items-center gap-2 text-sm muted">
-                <MapPin size={15} />
-                {memory.location}
-              </p>
-            )}
             {editing && canEdit ? (
               <form
                 key={memory.id}
@@ -137,7 +128,6 @@ export function MemoryViewer({
                         title: String(fd.get("title")),
                         story: String(fd.get("story")),
                         captured_on: String(fd.get("date")),
-                        location: String(fd.get("location")),
                       }),
                     () => setEditing(false),
                   );
@@ -151,7 +141,6 @@ export function MemoryViewer({
                   Fecha
                   <Input name="date" type="date" defaultValue={memory.captured_on} required />
                 </Label>
-                <PlaceField value={memory.location} disabled={busy} />
                 <Label>
                   Historia
                   <Textarea name="story" defaultValue={memory.story} maxLength={5000} />

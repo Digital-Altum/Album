@@ -1,6 +1,4 @@
 import type { Library, Memory, Group } from "./types";
-import type { PlaceRow } from "@/shared/supabase/database";
-const placeId = (name: string) => `muestra-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 const example = [
   [
     "2",
@@ -39,7 +37,7 @@ const memories: Memory[] = example
     title,
     captured_on,
     location,
-    place_id: placeId(location),
+    place_id: null,
     story,
     media_type: "photo" as const,
     mime_type: "image/webp",
@@ -71,19 +69,3 @@ const groups: Group[] = [
   membershipAuthors: {},
 }));
 export const demoLibrary: Library = { memories, groups, members: [], demo: true };
-export const demoPlaces: PlaceRow[] = [...new Set(memories.map((memory) => memory.location))].map(
-  (name) => ({
-    id: placeId(name),
-    user_id: "demo",
-    space_id: "demo",
-    name,
-    is_favorite: name === "Casa de los abuelos",
-    latitude: null,
-    longitude: null,
-    address: "",
-    description: "",
-    status: "unvisited",
-    visited_on: null,
-    created_at: "2026-12-29",
-  }),
-);

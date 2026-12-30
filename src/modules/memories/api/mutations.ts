@@ -63,10 +63,10 @@ export async function uploadMemory(spaceId: string, file: File, info: Info, grou
   }
 }
 
-export async function updateMemory(spaceId: string, id: string, info: Info) {
+export async function updateMemory(spaceId: string, id: string, info: Omit<Info, "location">) {
   const { data, error } = await browserClient()
     .from("memories")
-    .update(memorySchema.parse(info))
+    .update(memorySchema.omit({ location: true }).parse(info))
     .eq("space_id", spaceId)
     .eq("id", id)
     .select("id")

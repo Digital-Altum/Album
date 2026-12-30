@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarDays,
   ChevronDown,
   Compass,
   Heart,
   Home,
   Images,
+  Inbox,
   Mail,
-  MapPin,
   Menu,
   Pencil,
   NotebookPen,
@@ -38,20 +37,14 @@ import { cn } from "@/shared/lib/utils";
 
 const home = { suffix: "", label: "Inicio", icon: Home };
 const settings = { suffix: "/configuracion", label: "Configuración", icon: Settings };
+const plans = { suffix: "/planes", label: "Planes", icon: Compass };
 const sections = [
   {
     label: "Recordar",
     links: [
-      { suffix: "/linea-del-tiempo", label: "Línea del tiempo", icon: CalendarDays },
+      { suffix: "/recuerdos", label: "Recuerdos", icon: Images },
       { suffix: "/albumes", label: "Álbumes", icon: Images },
       { suffix: "/favoritos", label: "Favoritos", icon: Heart },
-    ],
-  },
-  {
-    label: "Explorar",
-    links: [
-      { suffix: "/lugares", label: "Lugares", icon: MapPin },
-      { suffix: "/planes", label: "Planes", icon: Compass },
     ],
   },
   {
@@ -74,7 +67,7 @@ export function Navigation({
   demo?: boolean;
 }) {
   const path = usePathname();
-  const shortcuts = demo ? [home] : [home, settings];
+  const shortcuts = demo ? [home] : [home, plans, settings];
   const selected = (suffix: string) =>
     path === basePath + suffix || Boolean(suffix && path.startsWith(basePath + suffix + "/"));
 
@@ -103,6 +96,18 @@ export function Navigation({
             className={cn("shrink-0", !basePath && "ml-auto")}
             asChild
           >
+            <Link
+              href="/solicitudes"
+              aria-label="Solicitudes"
+              aria-current={path === "/solicitudes" ? "page" : undefined}
+              title="Solicitudes"
+            >
+              <Inbox aria-hidden />
+            </Link>
+          </Button>
+        )}
+        {!demo && (
+          <Button variant="outline" size="icon" className="shrink-0" asChild>
             <Link href="/perfil" aria-label="Mi perfil">
               <UserRound />
             </Link>

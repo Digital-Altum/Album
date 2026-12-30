@@ -41,9 +41,8 @@ src/
       constelaciones/
         [constellationId]/       # inicio, biblioteca y configuración de esa constelación
           albumes/[id]/
-          linea-del-tiempo/
+          recuerdos/
           favoritos/
-          lugares/
           planes/
           pizarras/[boardId]/
           diario/[entryId]/
@@ -64,16 +63,11 @@ src/
       api/                        # lecturas servidor y mutaciones cliente
       components/
       lib/                        # modelo, fechas, validación
-    timeline/                     # filtros, agrupación cronológica
-      components/
-      lib/
-      pages/
     constellations/               # lista, portadas, administración e invitaciones
     groups/                       # operaciones y vistas de álbumes
       api/
       components/
     favorites/                    # favoritos privados por cuenta y espacio
-    places/                       # mapa, territorios y visitas
     plans/                        # lista de deseos, ruleta e historial
     whiteboards/                  # editor, persistencia y colaboración
     journal/                      # entradas y comentarios
@@ -108,23 +102,23 @@ Las primitivas iniciales adaptan los patrones de shadcn/ui New York y Radix. El 
 
 ### Flujo de datos
 
-- Las lecturas obtienen el espacio activo validado por el servidor. `getLibrary()` se memoiza por petición y genera URLs firmadas temporales. Las mutaciones envían el identificador del espacio, y Supabase valida el permiso de la sesión con RLS o mediante una función autorizada.
+- Las lecturas validan el espacio activo en el servidor. Recuerdos y Favoritos cargan hasta 24 fotos o videos por página. Inicio pide una selección y las tarjetas de álbumes solo reciben portada y recuento. Las URLs se firman para los archivos de cada vista. Supabase valida la autorización de lecturas y mutaciones.
 - Las cargas reservan una ruta y envían el archivo directamente al bucket privado. Una función confirma el recuerdo y su vínculo al álbum en una transacción. Si falla, la aplicación intenta cancelar la reserva y limpiar la carga pendiente.
-- El límite inicial es 50 MB por archivo (sin streaming de carga). Las imágenes HEIC/HEIF conservan sus bytes originales y generan en el navegador una copia JPEG de hasta 2048 px en el lado más largo para el visor y las galerías. Ambas se guardan en el bucket privado. Captura, lugar e historia son campos editables manualmente.
+- El límite inicial es 50 MB por archivo (sin streaming de carga). Las imágenes HEIC/HEIF conservan sus bytes originales y generan en el navegador una copia JPEG de hasta 2048 px en el lado más largo para el visor y las galerías. Ambas se guardan en el bucket privado. Puedes editar la fecha de captura y la historia.
 - Las claves compuestas de `group_members` limitan las asociaciones al mismo espacio. Copiar un recuerdo a otro espacio crea otra ficha que referencia el mismo archivo.
-- Puedes crear lugares desde su página o al añadir un recuerdo. El catálogo se comparte dentro del espacio. Los favoritos de recuerdos, álbumes y lugares pertenecen a cada persona.
+- Los favoritos de recuerdos y álbumes pertenecen a cada persona.
 
 ### Seguridad y datos
 
 ```text
 auth.users ── spaces ── space_members ── auth.users
                ├── space_invitations
-               ├── places ── memories ── memory_assets
+               ├── memories ── memory_assets
                └── memory_groups ── group_members ── memories
 Storage / memories/{autor_de_la_carga}/{id_de_la_carga}/original
 ```
 
-Todo el contenido pertenece a una constelación privada. Su creador puede invitar hasta cuatro personas más mediante enlaces de un uso que se mantienen activos hasta que alguien los use o el creador los anule. Universo puede preparar un mensaje en el cliente de correo o copiar un enlace para compartir por otro medio. Los buckets de recuerdos y portadas son privados y Universo firma sus enlaces de lectura por cinco minutos. Consulta [Constelaciones](docs/constelaciones.md) para ver los permisos y la migración.
+Todo el contenido pertenece a una constelación privada. Su creador puede invitar hasta cuatro personas más. Las invitaciones dirigidas al correo de una cuenta aparecen en **Solicitudes** dentro de Universo. También se puede copiar un enlace privado de un uso. Las invitaciones se mantienen activas hasta que alguien las responde, usa o anula. Los buckets de recuerdos y portadas son privados y Universo firma sus enlaces de lectura por cinco minutos. [Permisos y migraciones de Constelaciones](docs/constelaciones.md)
 
 ### Comprobaciones
 
@@ -152,10 +146,9 @@ En **Settings → Builds → Build variables and secrets**, configura `NEXT_PUBL
 
 ## Alcance y próximos pasos
 
-La aplicación incluye registro, perfil, recuerdos multimedia, álbumes, cronología, fotolibro y favoritos. Dentro de cada constelación también están:
+La aplicación incluye registro, perfil, galería de recuerdos multimedia, álbumes, fotolibro y favoritos. Dentro de cada constelación también están:
 
-- **Planes** con categorías, presupuesto, filtros y ruleta. Las visitas pueden vincular lugares, recuerdos y álbumes.
-- **Lugares** con marcadores, límites territoriales y estados visitado y pendiente. El mapa de calles y la búsqueda de direcciones se habilitan con claves opcionales. [Datos, proveedores y configuración](docs/mapa.md)
+- **Planes** con ideas iniciales, categorías, presupuesto, filtros y ruleta. Cada plan guardado admite recuerdos y álbumes vinculados. La ruleta permite añadir y quitar opciones para el sorteo.
 - **Pizarras** con dibujo, texto, revisiones por elemento y autoría. El editor admite punteros táctiles y lápices compatibles. También exporta PNG y puede guardar la exportación como recuerdo.
 - **Diario y cápsulas** con relatos, comentarios y archivos privados. Una cápsula sellada conserva sus destinatarios y fecha. El servidor autoriza su apertura y sus archivos.
 

@@ -46,17 +46,28 @@ export async function closeConstellation(id: string, action: "leave" | "archive"
   if (error) throw new Error("No pudimos aplicar el cambio a la constelación.", { cause: error });
 }
 
-export async function makeInvitation(id: string, email: string | null) {
+export async function makeInvitationLink(id: string) {
   const db = await accountClient();
   const { data, error } = await db.rpc("create_space_invitation", {
     p_space: spaceId.parse(id),
-    p_email: email === null ? null : invitationEmail.parse(email),
+    p_email: null,
   });
   if (error || !data)
     throw new Error("No pudimos crear la invitación. Revisa los datos y los permisos.", {
       cause: error,
     });
   return data;
+}
+
+export async function sendInvitation(id: string, email: string) {
+  const db = await accountClient();
+  const { data, error } = await db.rpc("send_space_invitation", {
+    p_space: spaceId.parse(id),
+    p_email: invitationEmail.parse(email),
+  });
+  if (error?.code === "P0002") return { sent: false } as const;
+  if (error || !data) throw new Error("No pudimos enviar la invitación.", { cause: error });
+  return { sent: true } as const;
 }
 
 export async function revokeInvitation(id: string, invitation: string) {
@@ -94,4 +105,16 @@ export async function answerInvitation(id: string, accept: boolean) {
 
 export async function clearInvitation() {
   (await cookies()).delete(INVITATION_COOKIE);
+}
+
+export async function answerIncomingInvitation(id: string, accept: boolean) {
+  const db = await accountClient();
+  const { data, error } = await db.rpc("answer_incoming_space_invitation", {
+    p_invitation: spaceId.parse(id),
+    p_accept: z.boolean().parse(accept),
+  });
+  if (error?.code === "P0001") return { full: true, id: null } as const;
+  if (error)
+    throw new Error("La invitación ya no está disponible para esta cuenta.", { cause: error });
+  return { full: false, id: data } as const;
 }

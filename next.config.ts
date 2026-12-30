@@ -17,6 +17,16 @@ const config: NextConfig = {
     return [
       ...previousRoutes,
       {
+        source: "/constelaciones/:constellationId/linea-del-tiempo",
+        destination: "/constelaciones/:constellationId/recuerdos",
+        permanent: false,
+      },
+      {
+        source: "/constelaciones/:constellationId/lugares",
+        destination: "/constelaciones/:constellationId",
+        permanent: false,
+      },
+      {
         source: "/constelaciones/:constellationId/colecciones/:groupPath*",
         destination: "/constelaciones/:constellationId/albumes/:groupPath*",
         permanent: false,

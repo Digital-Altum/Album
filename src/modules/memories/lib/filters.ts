@@ -1,4 +1,4 @@
-import type { Memory } from "@/modules/memories/lib/types";
+import type { Memory } from "./types";
 export function filterMemories(
   memories: Memory[],
   filters: { q?: string; year?: string; type?: string; month?: string },

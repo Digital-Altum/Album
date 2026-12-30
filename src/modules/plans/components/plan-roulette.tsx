@@ -10,7 +10,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import type { ConstellationMember, PlanDrawRow } from "@/shared/supabase/database";
 import { acceptDraw } from "../api/mutations";
-import type { Plan } from "../lib/plan";
+import { planIdeas, type Plan } from "../lib/plan";
 
 type Option = { key: string; planId: string | null; title: string };
 type Draw = { id: string; option: Option; people: string[] };
@@ -43,7 +43,9 @@ export function PlanRoulette({
   const uid = useId();
   const [selectedPeople, setSelectedPeople] = useState<string[]>(userId ? [userId] : []);
   const [excluded, setExcluded] = useState<string[]>([]);
-  const [temporary, setTemporary] = useState<Option[]>([]);
+  const [temporary, setTemporary] = useState<Option[]>(() =>
+    planIdeas.map(({ title }, index) => ({ key: `idea-${index}`, planId: null, title })),
+  );
   const [draw, setDraw] = useState<Draw | null>(null);
   const [spinning, setSpinning] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,12 +60,11 @@ export function PlanRoulette({
   );
 
   const pending = plans.filter((plan) => plan.status === "pending");
-  const options: Option[] = [
-    ...pending
-      .filter((plan) => !excluded.includes(plan.id))
-      .map((plan) => ({ key: plan.id, planId: plan.id, title: plan.title })),
-    ...temporary,
-  ];
+  const options: Option[] = pending
+    .filter((plan) => !excluded.includes(plan.id))
+    .map((plan) => ({ key: plan.id, planId: plan.id, title: plan.title }));
+  const selectedTitles = new Set(options.map(({ title }) => title.toLowerCase()));
+  options.push(...temporary.filter(({ title }) => !selectedTitles.has(title.toLowerCase())));
   const participants = selectedPeople.filter((id) =>
     people.some((person) => person.user_id === id),
   );
@@ -75,7 +76,12 @@ export function PlanRoulette({
   function addTemporary(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const title = String(new FormData(event.currentTarget).get("title") ?? "").trim();
-    if (!title || options.some((option) => option.title.toLowerCase() === title.toLowerCase()))
+    if (
+      !title ||
+      [...options, ...temporary].some(
+        (option) => option.title.toLowerCase() === title.toLowerCase(),
+      )
+    )
       return;
     setTemporary((previous) => [...previous, { key: crypto.randomUUID(), planId: null, title }]);
     event.currentTarget.reset();

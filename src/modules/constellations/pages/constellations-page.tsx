@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Plus } from "lucide-react";
+import { ArrowUpRight, Inbox, Plus } from "lucide-react";
 import { AppShell } from "@/shared/components/layout/app-shell";
 import { EmptyState } from "@/shared/components/empty-state";
 import { PageHeading } from "@/shared/components/page-heading";
@@ -32,11 +32,18 @@ export async function ConstellationsPage({ create }: { create: boolean }) {
           title="Mis constelaciones"
           action={
             !demo && (
-              <Button asChild>
-                <Link href={`${CONSTELLATIONS_PATH}?crear=1`}>
-                  <Plus /> Crear constelación
-                </Link>
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline">
+                  <Link href="/solicitudes">
+                    <Inbox /> Solicitudes
+                  </Link>
+                </Button>
+                <Button asChild>
+                  <Link href={`${CONSTELLATIONS_PATH}?crear=1`}>
+                    <Plus /> Crear constelación
+                  </Link>
+                </Button>
+              </div>
             )
           }
         />

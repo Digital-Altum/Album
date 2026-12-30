@@ -13,6 +13,7 @@ export function GroupCard({
   demo: boolean;
   portrait?: boolean;
 }) {
+  const count = group.memoryCount ?? group.memories.length;
   return (
     <article className="relative min-w-0">
       <Link
@@ -30,7 +31,7 @@ export function GroupCard({
         </div>
         <h3 className="mt-3 font-display text-3xl group-hover:text-primary">{group.title}</h3>
         <p className="mt-1 text-xs muted">
-          {group.memories.length} {group.memories.length === 1 ? "recuerdo" : "recuerdos"}
+          {count} {count === 1 ? "recuerdo" : "recuerdos"}
           {group.description && " · " + group.description}
         </p>
       </Link>

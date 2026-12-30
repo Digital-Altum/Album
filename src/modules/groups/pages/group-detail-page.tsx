@@ -4,7 +4,7 @@ import { FavoriteButton } from "@/modules/favorites/components/favorite-button";
 import { AddExisting } from "@/modules/groups/components/add-existing";
 import { GroupForm } from "@/modules/groups/components/group-form";
 import { GroupViews } from "@/modules/groups/components/group-views";
-import { getLibrary } from "@/modules/memories/api/library";
+import { getAlbumLibrary } from "@/modules/memories/api/album-library";
 import { UploadDialog } from "@/modules/memories/components/upload-dialog";
 import { Media } from "@/shared/components/media";
 import { constellationPath } from "@/modules/constellations/lib/context";
@@ -16,7 +16,7 @@ export async function GroupDetailPage({
   constellationId: string;
   id: string;
 }) {
-  const { groups, memories, demo } = await getLibrary(constellationId);
+  const { groups, demo } = await getAlbumLibrary(constellationId, id);
   const album = groups.find((group) => group.id === id);
   if (!album) notFound();
 
@@ -38,7 +38,7 @@ export async function GroupDetailPage({
               groups={groups.map(({ id, title }) => ({ id, title }))}
               groupId={album.id}
             />
-            <AddExisting group={album} memories={memories} demo={demo} />
+            <AddExisting group={album} demo={demo} />
             <GroupForm demo={demo} existing={album} />
             <FavoriteButton
               kind="album"

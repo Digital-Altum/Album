@@ -9,7 +9,7 @@ export async function getPlans(spaceId: string) {
   const context = await getSpaceContext(spaceId);
   if (context.demo) return null;
   const db = await serverClient();
-  const [plans, links, places, albums, recent, people, draws] = await Promise.all([
+  const [plans, links, albums, recent, people, draws] = await Promise.all([
     readAll<PlanRow>(
       (a, b) =>
         db
@@ -32,7 +32,6 @@ export async function getPlans(spaceId: string) {
           .range(a, b),
       "No pudimos cargar los vínculos de los planes.",
     ),
-    db.from("places").select("id,name").eq("space_id", spaceId).order("name"),
     db.from("memory_groups").select("id,title").eq("space_id", spaceId).order("title"),
     db
       .from("memories")
@@ -50,7 +49,7 @@ export async function getPlans(spaceId: string) {
       .order("id")
       .limit(50),
   ]);
-  const error = places.error ?? albums.error ?? recent.error ?? people.error ?? draws.error;
+  const error = albums.error ?? recent.error ?? people.error ?? draws.error;
   if (error) throw new Error("No pudimos cargar los detalles de los planes.", { cause: error });
   const selected = new Set([
     ...links.map((row) => row.memory_id),
@@ -97,7 +96,6 @@ export async function getPlans(spaceId: string) {
       coverUrl: urls.get(coverPaths.get(plan.cover_memory_id ?? "") ?? "") ?? null,
     })),
     resources: {
-      places: places.data ?? [],
       albums: albums.data ?? [],
       memories: [...memories.values()].map(({ id, title, media_type }) => ({
         id,

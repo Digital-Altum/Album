@@ -27,7 +27,13 @@ import {
 import { cn } from "@/shared/lib/utils";
 import type { PlanDrawRow } from "@/shared/supabase/database";
 import { deletePlan } from "../api/mutations";
-import { priorityLabels, statusLabels, type Plan, type PlanResources } from "../lib/plan";
+import {
+  planIdeas,
+  priorityLabels,
+  statusLabels,
+  type Plan,
+  type PlanResources,
+} from "../lib/plan";
 import { PlanForm } from "./plan-form";
 import { PlanRoulette } from "./plan-roulette";
 
@@ -73,12 +79,10 @@ export function PlansBoard({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
-  const [place, setPlace] = useState("all");
   const [currency, setCurrency] = useState("all");
   const [maximum, setMaximum] = useState("");
   const [view, setView] = useState<"cards" | "list">("cards");
 
-  const placeNames = new Map(resources.places.map((item) => [item.id, item.name]));
   const albumNames = new Map(resources.albums.map((item) => [item.id, item.title]));
   const memoryNames = new Map(resources.memories.map((item) => [item.id, item.title]));
   const categoryNames = [...new Set(plans.map((plan) => plan.category))].sort();
@@ -89,12 +93,11 @@ export function PlansBoard({
   const visible = plans.filter(
     (plan) =>
       (!search ||
-        [plan.title, plan.description, plan.category, placeNames.get(plan.place_id ?? "")].some(
-          (value) => value?.toLocaleLowerCase("es").includes(search),
+        [plan.title, plan.description, plan.category].some((value) =>
+          value?.toLocaleLowerCase("es").includes(search),
         )) &&
       (category === "all" || category === plan.category) &&
       (status === "all" || status === plan.status) &&
-      (place === "all" || place === plan.place_id) &&
       (currency === "all" || currency === plan.currency) &&
       (!maximum || currency === "all" || (plan.budget !== null && plan.budget <= Number(maximum))),
   );
@@ -141,7 +144,7 @@ export function PlansBoard({
                 <a href="#ruleta">Ir a la ruleta</a>
               </Button>
             </div>
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
               <Filter
                 label="Categoría"
                 value={category}
@@ -156,15 +159,6 @@ export function PlansBoard({
                 value={status}
                 setValue={setStatus}
                 options={[["all", "Todos los estados"], ...Object.entries(statusLabels)]}
-              />
-              <Filter
-                label="Lugar"
-                value={place}
-                setValue={setPlace}
-                options={[
-                  ["all", "Todos los lugares"],
-                  ...resources.places.map(({ id, name }): [string, string] => [id, name]),
-                ]}
               />
               <Filter
                 label="Moneda del presupuesto"
@@ -219,18 +213,12 @@ export function PlansBoard({
                       <p className="whitespace-pre-wrap text-sm muted">{plan.description}</p>
                     )}
                     <div className="flex flex-wrap gap-3 text-sm muted">
-                      {plan.place_id && (
-                        <Link className="text-link" href={`${base}/lugares#lugar-${plan.place_id}`}>
-                          {placeNames.get(plan.place_id) ?? "Ver lugar"}
-                        </Link>
-                      )}
                       {plan.target_on && <span>{formatDate(plan.target_on)}</span>}
                       {plan.budget !== null && (
                         <span>
                           {Number(plan.budget).toLocaleString("es-PE")} {plan.currency}
                         </span>
                       )}
-                      {plan.visited_on && <span>Visita · {formatDate(plan.visited_on)}</span>}
                     </div>
                     {plan.notes && <p className="whitespace-pre-wrap text-sm">{plan.notes}</p>}
                     <div className="flex flex-wrap gap-3 text-sm">
@@ -256,7 +244,7 @@ export function PlansBoard({
                             <Link
                               key={id}
                               className="text-link"
-                              href={`${base}/linea-del-tiempo?q=${encodeURIComponent(title)}`}
+                              href={`${base}/recuerdos?recuerdo=${id}`}
                             >
                               {title}
                             </Link>
@@ -294,6 +282,16 @@ export function PlansBoard({
           title="Aún no hay planes"
           description="Guarda un deseo para volver a él o prueba la ruleta con una opción temporal."
         />
+      )}
+      {canContribute(space) && (
+        <details className="rounded-xl border p-4" open={!plans.length || undefined}>
+          <summary className="cursor-pointer font-medium">Ideas para añadir</summary>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {planIdeas.map((idea) => (
+              <PlanForm key={idea.title} resources={resources} idea={idea} />
+            ))}
+          </div>
+        </details>
       )}
       <PlanRoulette
         plans={visible}

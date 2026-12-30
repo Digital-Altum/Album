@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getLibrary } from "@/modules/memories/api/library";
+import { getDashboardMemories } from "@/modules/memories/api/gallery";
+import { getAlbumCards } from "@/modules/groups/api/cards";
 import { Button } from "@/shared/components/ui/button";
 import { Media } from "@/shared/components/media";
 import { EmptyState } from "@/shared/components/empty-state";
@@ -11,24 +12,17 @@ import { formatDate, localDay } from "@/modules/memories/lib/dates";
 import { getSpaceContext } from "@/modules/constellations/api/context";
 import { canContribute, constellationPath } from "@/modules/constellations/lib/context";
 export default async function DashboardPage({ constellationId }: { constellationId: string }) {
-  const [{ memories, groups, demo }, space] = await Promise.all([
-    getLibrary(constellationId),
+  const today = localDay();
+  const [
+    { memories, groups, demo, hero, featured, favorites, onThisDay },
+    space,
+    { groups: albums },
+  ] = await Promise.all([
+    getDashboardMemories(constellationId, today),
     getSpaceContext(constellationId),
+    getAlbumCards(constellationId, { limit: 4 }),
   ]);
   const basePath = constellationPath(constellationId);
-  const hero = demo ? memories.find((m) => m.id === "2") : memories[0];
-  const featured = demo
-    ? memories.find((m) => m.id === "3")
-    : memories.find((m) => m.story && m.id !== hero?.id);
-  const today = localDay();
-  const onThisDay = memories
-    .filter(
-      (m) =>
-        m.captured_on.slice(5) === today.slice(5) && m.captured_on.slice(0, 4) < today.slice(0, 4),
-    )
-    .slice(0, 2);
-  const albums = groups.slice(0, 4);
-  const favorites = memories.filter((m) => m.is_favorite).slice(0, 4);
   return (
     <div className="grid gap-12 md:gap-16">
       <section className="grid items-center gap-8 md:grid-cols-12 md:gap-10">
@@ -42,7 +36,7 @@ export default async function DashboardPage({ constellationId }: { constellation
           )}
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
-              <Link href={`${basePath}/linea-del-tiempo`}>Recorrer la línea del tiempo</Link>
+              <Link href={`${basePath}/recuerdos`}>Ver recuerdos</Link>
             </Button>
             {!demo && space.active.role === "owner" && (
               <Button asChild variant="outline">
@@ -60,9 +54,7 @@ export default async function DashboardPage({ constellationId }: { constellation
                 </div>
                 <div className="mt-3 flex flex-wrap justify-between gap-1 text-xs muted">
                   <span>{hero.title}</span>
-                  <span>
-                    {formatDate(hero.captured_on)} · {hero.location}
-                  </span>
+                  <span>{formatDate(hero.captured_on)}</span>
                 </div>
               </button>
             </MemoryViewer>
@@ -86,11 +78,7 @@ export default async function DashboardPage({ constellationId }: { constellation
           <article className="grid gap-5 rounded-xl bg-secondary p-5 sm:p-7">
             <div className="flex flex-wrap justify-between gap-2 text-xs">
               <span className="font-medium text-primary">Recuerdo destacado</span>
-              {featured && (
-                <span className="muted">
-                  {formatDate(featured.captured_on)} · {featured.location}
-                </span>
-              )}
+              {featured && <span className="muted">{formatDate(featured.captured_on)}</span>}
             </div>
             {featured ? (
               <div className="grid items-center gap-5 sm:grid-cols-2">
@@ -152,7 +140,7 @@ export default async function DashboardPage({ constellationId }: { constellation
         <div className="grid gap-4 md:col-span-8">
           <div className="flex items-baseline justify-between">
             <h2 className="section-title">Recuerdos recientes</h2>
-            <Link className="text-link" href={`${basePath}/linea-del-tiempo`}>
+            <Link className="text-link" href={`${basePath}/recuerdos`}>
               Ver todos
             </Link>
           </div>

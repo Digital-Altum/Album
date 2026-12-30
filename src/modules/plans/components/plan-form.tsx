@@ -77,7 +77,15 @@ function Field({ name, title, children }: { name: string; title: string; childre
   );
 }
 
-export function PlanForm({ resources, plan }: { resources: PlanResources; plan?: Plan }) {
+export function PlanForm({
+  resources,
+  plan,
+  idea,
+}: {
+  resources: PlanResources;
+  plan?: Plan;
+  idea?: Pick<Plan, "title" | "category">;
+}) {
   const { active } = useSpace();
   const router = useRouter();
   const uid = useId();
@@ -90,14 +98,12 @@ export function PlanForm({ resources, plan }: { resources: PlanResources; plan?:
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget));
-    for (const name of ["place_id", "cover_memory_id", "album_id"])
-      if (form[name] === "none") form[name] = "";
+    for (const name of ["cover_memory_id", "album_id"]) if (form[name] === "none") form[name] = "";
     const input = planFields.safeParse(form);
     if (!input.success) {
       setMessage(
-        input.error.issues.find((issue) =>
-          ["visited_on", "currency"].includes(String(issue.path[0])),
-        )?.message ?? "Revisa el nombre, la categoría, el presupuesto y el enlace del plan.",
+        input.error.issues.find((issue) => issue.path[0] === "currency")?.message ??
+          "Revisa el nombre, la categoría, el presupuesto y el enlace del plan.",
       );
       return;
     }
@@ -108,7 +114,17 @@ export function PlanForm({ resources, plan }: { resources: PlanResources; plan?:
     setBusy(true);
     setMessage("");
     try {
-      await savePlan(active.id, plan?.id ?? null, input.data, selected, form.new_album === "on");
+      await savePlan(
+        active.id,
+        plan?.id ?? null,
+        {
+          ...input.data,
+          place_id: plan?.place_id ?? null,
+          visited_on: input.data.status === "done" ? (plan?.visited_on ?? null) : null,
+        },
+        selected,
+        form.new_album === "on",
+      );
       setOpen(false);
       router.refresh();
     } catch (error) {
@@ -132,9 +148,9 @@ export function PlanForm({ resources, plan }: { resources: PlanResources; plan?:
       }}
     >
       <DialogTrigger asChild>
-        <Button variant={plan ? "outline" : "default"}>
+        <Button variant={plan || idea ? "outline" : "default"}>
           {!plan && <Plus />}
-          {plan ? "Editar plan" : "Crear plan"}
+          {plan ? "Editar plan" : (idea?.title ?? "Crear plan")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
@@ -151,7 +167,7 @@ export function PlanForm({ resources, plan }: { resources: PlanResources; plan?:
               name="title"
               maxLength={120}
               required
-              defaultValue={plan?.title}
+              defaultValue={plan?.title ?? idea?.title}
             />
           </Field>
           <Field name={`${uid}-description`} title="Descripción">
@@ -170,7 +186,7 @@ export function PlanForm({ resources, plan }: { resources: PlanResources; plan?:
                 list={`${uid}-categories`}
                 maxLength={40}
                 required
-                defaultValue={plan?.category || "Otros"}
+                defaultValue={plan?.category ?? idea?.category ?? "Otros"}
               />
             </Field>
             <datalist id={`${uid}-categories`}>
@@ -178,13 +194,6 @@ export function PlanForm({ resources, plan }: { resources: PlanResources; plan?:
                 <option key={category} value={category} />
               ))}
             </datalist>
-            <PlanChoice
-              name="place_id"
-              label="Lugar"
-              initial={plan?.place_id}
-              options={resources.places.map(({ id, name }) => [id, name])}
-              empty="Sin lugar"
-            />
             <Field name={`${uid}-budget`} title="Presupuesto">
               <Input
                 id={`${uid}-budget`}
@@ -225,14 +234,6 @@ export function PlanForm({ resources, plan }: { resources: PlanResources; plan?:
               initial={plan?.status ?? "pending"}
               options={Object.entries(statusLabels)}
             />
-            <Field name={`${uid}-visit`} title="Fecha de visita">
-              <Input
-                id={`${uid}-visit`}
-                type="date"
-                name="visited_on"
-                defaultValue={plan?.visited_on ?? ""}
-              />
-            </Field>
           </div>
           <Field name={`${uid}-url`} title="Enlace">
             <Input

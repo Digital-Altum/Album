@@ -1,6 +1,6 @@
 import { browserClient } from "@/shared/supabase/browser";
 
-const columns = { memory: "memory_id", album: "group_id", place: "place_id" } as const;
+const columns = { memory: "memory_id", album: "group_id" } as const;
 
 export type FavoriteKind = keyof typeof columns;
 
@@ -11,7 +11,7 @@ export async function setFavorite(spaceId: string, kind: FavoriteKind, id: strin
     space_id: spaceId,
     memory_id: kind === "memory" ? id : null,
     group_id: kind === "album" ? id : null,
-    place_id: kind === "place" ? id : null,
+    place_id: null,
   };
   const { error } = value
     ? await table.upsert(favorite, {

@@ -14,7 +14,7 @@ export async function middleware(request: NextRequest) {
       },
     },
   });
-  await client.auth.getUser();
+  await client.auth.getClaims();
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

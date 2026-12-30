@@ -3,6 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/modules/auth/api/session";
 import type { SpaceRow } from "@/shared/supabase/database";
+import { supabaseConfig } from "@/shared/supabase/config";
 import { serverClient } from "@/shared/supabase/server";
 import type { SpaceContext } from "../lib/context";
 
@@ -16,10 +17,9 @@ const demoSpace: SpaceRow = {
 };
 
 export const listConstellations = cache(async () => {
-  const session = await requireSession();
-  if (session.demo) return { spaces: [demoSpace], userId: null, demo: true };
+  if (!supabaseConfig) return { spaces: [demoSpace], userId: null, demo: true };
   const db = await serverClient();
-  const result = await db.rpc("list_my_spaces");
+  const [session, result] = await Promise.all([requireSession(), db.rpc("list_my_spaces")]);
   if (result.error)
     throw new Error("No pudimos cargar tus constelaciones.", { cause: result.error });
   return { spaces: result.data, userId: session.user?.id ?? null, demo: false };

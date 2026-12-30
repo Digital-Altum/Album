@@ -330,6 +330,18 @@ export type Database = {
       create_space_invitation: Rpc<{ p_space: string; p_email: string | null }, string>;
       set_constellation_cover: Rpc<{ p_space: string; p_path: string | null }, null>;
       list_space_invitations: Rpc<{ p_space: string }, SpaceInvitation[]>;
+      list_incoming_space_invitations: Rpc<Record<never, never>, InvitationPreview[]>;
+      send_space_invitation: Rpc<{ p_space: string; p_email: string }, string>;
+      answer_incoming_space_invitation: Rpc<
+        { p_invitation: string; p_accept: boolean },
+        string | null
+      >;
+      constellation_album_cards: Rpc<
+        { p_space: string; p_limit?: number; p_favorites_only?: boolean },
+        (GroupRow & { memory_count: number; cover: MemoryRow | null })[]
+      >;
+      constellation_favorite_memories: Rpc<{ p_space: string }, MemoryRow[]>;
+      constellation_memory_anniversaries: Rpc<{ p_space: string; p_on: string }, MemoryRow[]>;
       revoke_space_invitation: Rpc<{ p_space: string; p_invitation: string }, null>;
       preview_space_invitation: Rpc<{ p_token: string }, InvitationPreview[]>;
       answer_space_invitation: Rpc<

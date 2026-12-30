@@ -26,7 +26,6 @@ import { uploadMemory } from "../api/mutations";
 import { memorySchema } from "../lib/validation";
 import { ACCEPTED_TYPES, validateFile } from "../lib/media";
 import { localDay } from "../lib/dates";
-import { PlaceField } from "@/modules/places/components/place-field";
 import { useSpace } from "@/modules/constellations/components/space-provider";
 import { canContribute } from "@/modules/constellations/lib/context";
 type Option = { id: string; title: string };
@@ -70,7 +69,7 @@ export function UploadDialog({
     const info = {
       title: String(data.get("title") ?? ""),
       story: String(data.get("story") ?? ""),
-      location: String(data.get("location") ?? ""),
+      location: "",
       captured_on: String(data.get("date") ?? ""),
     };
     setBusy(true);
@@ -189,7 +188,6 @@ export function UploadDialog({
                   disabled={busy}
                 />
               </div>
-              <PlaceField disabled={busy} />
             </div>
             <div className="field">
               <Label htmlFor={uid + "g"}>Álbum</Label>

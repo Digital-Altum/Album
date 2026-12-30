@@ -33,7 +33,6 @@ export async function ConstellationSettingsPage({ id }: { id: string }) {
       {owner && (
         <InvitationsPanel
           spaceId={id}
-          name={active.name}
           invitations={invitations?.data ?? []}
           full={people.data.length >= 5}
         />

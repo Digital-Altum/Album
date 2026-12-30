@@ -50,10 +50,7 @@ export function MemoryGrid({
                 <Media memory={memory} />
               </div>
               <p className="mt-2 text-sm font-medium group-hover:text-primary">{memory.title}</p>
-              <p className="text-xs muted">
-                {formatDate(memory.captured_on)}
-                {memory.location && " · " + memory.location}
-              </p>
+              <p className="text-xs muted">{formatDate(memory.captured_on)}</p>
             </button>
           </MemoryViewer>
           <FavoriteButton

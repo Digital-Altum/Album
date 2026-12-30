@@ -79,6 +79,13 @@ const [invite] = await success(
   invited.client.rpc("preview_space_invitation", { p_token: token }),
 );
 assert.equal(invite.inviter_name, "Ada");
+assert.deepEqual(
+  await success(
+    "Un enlace anterior conserva su requisito de token",
+    invited.client.rpc("list_incoming_space_invitations"),
+  ),
+  [],
+);
 await success(
   "Aceptar invitación",
   invited.client.rpc("answer_space_invitation", {
@@ -93,6 +100,100 @@ assert.deepEqual(
   ),
   [space],
 );
+
+const requestSpace = await createConstellation(`Solicitudes ${run}`);
+await success(
+  "Enviar solicitud interna",
+  owner.client.rpc("send_space_invitation", {
+    p_space: requestSpace,
+    p_email: invited.email.toUpperCase(),
+  }),
+);
+assert.deepEqual(
+  await success("La solicitud es privada", outsider.client.rpc("list_incoming_space_invitations")),
+  [],
+);
+const [request] = await success(
+  "Ver solicitud recibida",
+  invited.client.rpc("list_incoming_space_invitations"),
+);
+assert.equal(request.space_name, `Solicitudes ${run}`);
+const reply = (client, id, accept) =>
+  client.rpc("answer_incoming_space_invitation", {
+    p_invitation: id,
+    p_accept: accept,
+  });
+assert.equal((await reply(outsider.client, request.id, true)).error?.code, "42501");
+assert.equal(
+  await success("Aceptar en la bandeja", reply(invited.client, request.id, true)),
+  requestSpace,
+);
+assert.deepEqual(
+  await success(
+    "Retirar solicitud aceptada",
+    invited.client.rpc("list_incoming_space_invitations"),
+  ),
+  [],
+);
+assert.equal((await reply(invited.client, request.id, true)).error?.code, "42501");
+await success(
+  "Enviar invitación que se rechazará",
+  owner.client.rpc("send_space_invitation", {
+    p_space: requestSpace,
+    p_email: outsider.email,
+  }),
+);
+assert.equal(
+  (
+    await owner.client.rpc("send_space_invitation", {
+      p_space: requestSpace,
+      p_email: `sin-cuenta-${run}@example.com`,
+    })
+  ).error?.code,
+  "P0002",
+);
+const [declined] = await success(
+  "Ver solicitud para rechazar",
+  outsider.client.rpc("list_incoming_space_invitations"),
+);
+assert.equal(await success("Rechazar solicitud", reply(outsider.client, declined.id, false)), null);
+assert.deepEqual(
+  await success("Rechazar no concede acceso", outsider.client.rpc("list_my_spaces")),
+  [],
+);
+const publicToken = await success(
+  "Crear enlace sin destinatario",
+  owner.client.rpc("create_space_invitation", {
+    p_space: requestSpace,
+    p_email: null,
+  }),
+);
+const [link] = await success(
+  "Abrir enlace privado",
+  outsider.client.rpc("preview_space_invitation", { p_token: publicToken }),
+);
+assert.equal((await reply(outsider.client, link.id, true)).error?.code, "42501");
+assert.equal(
+  await success(
+    "Aceptar por enlace",
+    outsider.client.rpc("answer_space_invitation", {
+      p_invitation: link.id,
+      p_token: publicToken,
+      p_accept: true,
+    }),
+  ),
+  requestSpace,
+);
+for (const account of [invited, outsider]) {
+  await success(
+    "Retirar acceso de prueba de solicitudes",
+    owner.client.rpc("change_constellation_member", {
+      p_space: requestSpace,
+      p_member: account.id,
+      p_role: "revoke",
+    }),
+  );
+}
 
 const ownerBucket = owner.client.storage.from("memories");
 async function upload(target, title, file, mime, preview) {
@@ -257,6 +358,20 @@ await success(
 const completed = await success(
   "Leer visita y álbum vinculados",
   invited.client.from("plans").select("visited_on,album_id").eq("id", plan).single(),
+);
+const albumCards = await success(
+  "Leer portadas y recuentos sin cargar toda la galería",
+  invited.client.rpc("constellation_album_cards", { p_space: space }),
+);
+const linkedAlbum = albumCards.find(({ id }) => id === completed.album_id);
+assert.equal(Number(linkedAlbum.memory_count), 1);
+assert.equal(linkedAlbum.cover.id, photo.id);
+assert.deepEqual(
+  await success(
+    "Ocultar tarjetas de álbumes a una cuenta ajena",
+    outsider.client.rpc("constellation_album_cards", { p_space: space }),
+  ),
+  [],
 );
 await success(
   "Actualizar marcador y estado",

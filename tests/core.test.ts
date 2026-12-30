@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { memorySchema } from "../src/modules/memories/lib/validation.ts";
 import { memoryDisplayPath, validateFile, MAX_BYTES } from "../src/modules/memories/lib/media.ts";
 import { localDay, monthLabel } from "../src/modules/memories/lib/dates.ts";
-import { filterMemories } from "../src/modules/timeline/lib/filters.ts";
+import { filterMemories } from "../src/modules/memories/lib/filters.ts";
 const valid = { title: "Un viaje", story: "", location: "Cusco", captured_on: "2026-12-29" };
 test("valida título y fecha real", () => {
   assert.equal(memorySchema.parse(valid).title, "Un viaje");

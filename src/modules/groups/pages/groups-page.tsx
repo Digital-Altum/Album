@@ -1,11 +1,11 @@
 import { GroupCard } from "@/modules/groups/components/group-card";
 import { GroupForm } from "@/modules/groups/components/group-form";
-import { getLibrary } from "@/modules/memories/api/library";
+import { getAlbumCards } from "../api/cards";
 import { EmptyState } from "@/shared/components/empty-state";
 import { PageHeading } from "@/shared/components/page-heading";
 
 export async function GroupsPage({ constellationId }: { constellationId: string }) {
-  const { groups, demo } = await getLibrary(constellationId);
+  const { groups, demo } = await getAlbumCards(constellationId);
 
   return (
     <div className="grid gap-8">
