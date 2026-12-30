@@ -1,6 +1,8 @@
 # Dependencias y archivos generados
 node_modules/
 /.next/
+/.open-next/
+/.wrangler/
 /out/
 /coverage/
 next-env.d.ts
@@ -11,6 +13,8 @@ next-env.d.ts
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 /.vercel/
 /supabase/.branches/
 /supabase/.temp/

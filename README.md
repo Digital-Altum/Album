@@ -139,7 +139,16 @@ En Supabase local, ejecuta `tests/constellations.sql` desde una sesión PostgreS
 
 ### Publicación
 
-Usa el repositorio `Album` para publicar Universo. Antes de desplegar, comprueba el repositorio y la rama conectados al servicio, configura las dos variables públicas y registra las URLs de Auth del dominio definitivo. Mantén los archivos `.env` locales fuera de Git.
+En Cloudflare Workers, conecta el Worker `album` al repositorio `Album` y a su rama de producción. En **Settings → Builds** usa estos comandos.
+
+| Campo de Cloudflare | Comando                     |
+| ------------------- | --------------------------- |
+| Build command       | `npm run build:cloudflare`  |
+| Deploy command      | `npm run deploy:cloudflare` |
+
+El primer comando compila Next.js y genera `.open-next/worker.js`. El segundo publica ese artefacto. `wrangler.jsonc` declara el nombre `album` tanto para el Worker como para su referencia interna `WORKER_SELF_REFERENCE`. [OpenNext para Workers Builds](https://opennext.js.org/cloudflare/howtos/dev-deploy)
+
+En **Settings → Builds → Build variables and secrets**, configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` para que Next.js las incorpore al compilar. Registra también las URLs de Auth del dominio definitivo y mantén los archivos `.env` y `.dev.vars` locales fuera de Git.
 
 ## Alcance y próximos pasos
 
