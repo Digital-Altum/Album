@@ -141,12 +141,12 @@ En Supabase local, ejecuta `tests/constellations.sql` desde una sesión PostgreS
 
 En Cloudflare Workers, conecta el Worker `album` al repositorio `Album` y a su rama de producción. En **Settings → Builds** usa estos comandos.
 
-| Campo de Cloudflare | Comando                     |
-| ------------------- | --------------------------- |
-| Build command       | `npm run build:cloudflare`  |
-| Deploy command      | `npm run deploy:cloudflare` |
+| Campo de Cloudflare | Valor            |
+| ------------------- | ---------------- |
+| Build command       | Dejar vacío      |
+| Deploy command      | `npm run deploy` |
 
-El primer comando compila Next.js y genera `.open-next/worker.js`. El segundo publica ese artefacto. `wrangler.jsonc` declara el nombre `album` tanto para el Worker como para su referencia interna `WORKER_SELF_REFERENCE`. [OpenNext para Workers Builds](https://opennext.js.org/cloudflare/howtos/dev-deploy)
+El script `deploy` compila Next.js, genera `.open-next/worker.js` y publica ese artefacto. Deja vacío **Build command** para compilar una sola vez. `wrangler.jsonc` declara el nombre `album` tanto para el Worker como para su referencia interna `WORKER_SELF_REFERENCE`. [Configuración de Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
 En **Settings → Builds → Build variables and secrets**, configura `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` para que Next.js las incorpore al compilar. Registra también las URLs de Auth del dominio definitivo y mantén los archivos `.env` y `.dev.vars` locales fuera de Git.
 
