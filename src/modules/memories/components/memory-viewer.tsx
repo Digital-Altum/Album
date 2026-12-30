@@ -21,6 +21,9 @@ import { updateMemory, removeMemory } from "../api/mutations";
 import { assignMemory } from "@/modules/groups/api/mutations";
 import { FavoriteButton } from "@/modules/favorites/components/favorite-button";
 import { PlaceField } from "@/modules/places/components/place-field";
+import { useSpace } from "@/modules/constellations/components/space-provider";
+import { canContribute, canManageContribution } from "@/modules/constellations/lib/context";
+import { MemoryTransfer } from "./memory-transfer";
 export function MemoryViewer({
   memories,
   index = 0,
@@ -35,6 +38,7 @@ export function MemoryViewer({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const space = useSpace();
   const [open, setOpen] = useState(false),
     [current, setCurrent] = useState(index),
     [message, setMessage] = useState(""),
@@ -43,6 +47,7 @@ export function MemoryViewer({
     [confirmDelete, setConfirmDelete] = useState(false);
   const memory = memories[current];
   if (!memory) return null;
+  const canEdit = canManageContribution(space, memory.user_id);
   function move(delta: number) {
     setCurrent((current + delta + memories.length) % memories.length);
     setEditing(false);
@@ -112,13 +117,14 @@ export function MemoryViewer({
             <DialogDescription>
               {formatDate(memory.captured_on)} {memory.location && "· " + memory.location}
             </DialogDescription>
+            {!demo && <p className="text-sm muted">Compartido por {memory.author_name}</p>}
             {memory.location && (
               <p className="flex items-center gap-2 text-sm muted">
                 <MapPin size={15} />
                 {memory.location}
               </p>
             )}
-            {editing ? (
+            {editing && canEdit ? (
               <form
                 key={memory.id}
                 className="grid gap-3"
@@ -127,7 +133,7 @@ export function MemoryViewer({
                   const fd = new FormData(e.currentTarget);
                   void act(
                     () =>
-                      updateMemory(memory.id, {
+                      updateMemory(memory.space_id, memory.id, {
                         title: String(fd.get("title")),
                         story: String(fd.get("story")),
                         captured_on: String(fd.get("date")),
@@ -172,28 +178,35 @@ export function MemoryViewer({
                     demo={demo}
                     showLabel
                   />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => setEditing(true)}
-                  >
-                    Editar
-                  </Button>
+                  {canEdit && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => setEditing(true)}
+                    >
+                      Editar
+                    </Button>
+                  )}
                 </div>
-                {groups.length > 0 && (
+                {canContribute(space) && groups.length > 0 && (
                   <div className="grid gap-2 border-t pt-4">
                     <Label>Álbumes</Label>
                     {groups.map((g) => {
-                      const has = g.memories.some((m) => m.id === memory.id);
+                      const linkAuthor = g.membershipAuthors[memory.id];
+                      const has = Boolean(linkAuthor);
                       return (
                         <Button
                           key={g.id}
                           size="sm"
                           variant={has ? "secondary" : "outline"}
                           className="justify-start"
-                          disabled={busy}
-                          onClick={() => void act(() => assignMemory(g.id, memory.id, !has))}
+                          disabled={
+                            busy || (!!linkAuthor && !canManageContribution(space, linkAuthor))
+                          }
+                          onClick={() =>
+                            void act(() => assignMemory(memory.space_id, g.id, memory.id, !has))
+                          }
                         >
                           {has && <Check />}
                           {g.title}
@@ -202,40 +215,46 @@ export function MemoryViewer({
                     })}
                   </div>
                 )}
-                {confirmDelete ? (
-                  <Alert>
-                    <p>¿Eliminar este recuerdo de forma permanente?</p>
-                    <div className="mt-2 flex gap-2">
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          void act(
-                            () => removeMemory(memory),
-                            () => setOpen(false),
-                          )
-                        }
-                      >
-                        Eliminar
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
-                        Cancelar
-                      </Button>
-                    </div>
-                  </Alert>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    className="justify-start text-destructive"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    <Trash2 />
-                    Eliminar recuerdo
-                  </Button>
-                )}
+                <MemoryTransfer
+                  key={`transfer-${memory.id}`}
+                  memory={memory}
+                  onMove={() => setOpen(false)}
+                />
+                {canEdit &&
+                  (confirmDelete ? (
+                    <Alert>
+                      <p>¿Retirar este recuerdo y sus vínculos de este espacio?</p>
+                      <div className="mt-2 flex gap-2">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() =>
+                            void act(
+                              () => removeMemory(memory),
+                              () => setOpen(false),
+                            )
+                          }
+                        >
+                          Eliminar
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
+                          Cancelar
+                        </Button>
+                      </div>
+                    </Alert>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      className="justify-start text-destructive"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      <Trash2 />
+                      Eliminar recuerdo
+                    </Button>
+                  ))}
               </>
             )}
             {message && <Alert>{message}</Alert>}

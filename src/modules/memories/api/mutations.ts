@@ -1,81 +1,99 @@
 "use client";
+
 import { browserClient } from "@/shared/supabase/browser";
 import { memorySchema } from "../lib/validation";
 import { isHeicMimeType, memoryDisplayPath, validateFile } from "../lib/media";
 import { createHeicPreview } from "../lib/heic-preview";
 import type { z } from "zod";
 import type { Memory } from "../lib/types";
+
 type Info = z.infer<typeof memorySchema>;
-export async function uploadMemory(file: File, info: Info, groupId?: string) {
+
+export async function uploadMemory(spaceId: string, file: File, info: Info, groupId?: string) {
   const mimeType = validateFile(file);
   const values = memorySchema.parse(info);
-  const db = browserClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await db.auth.getUser();
-  if (authError || !user) throw new Error("Inicia sesión nuevamente.");
-  const id = crypto.randomUUID(),
-    path = `${user.id}/${id}/original`;
   const preview = isHeicMimeType(mimeType) ? await createHeicPreview(file) : null;
+  const db = browserClient();
+  const id = crypto.randomUUID();
+  const { data: path, error: reservationError } = await db.rpc("reserve_memory_upload", {
+    p_space: spaceId,
+    p_id: id,
+    p_mime: mimeType,
+    p_size: file.size,
+  });
+  if (reservationError || !path)
+    throw new Error("No pudimos preparar la carga en este espacio.", { cause: reservationError });
   const bucket = db.storage.from("memories");
   const original = mimeType === file.type ? file : file.slice(0, file.size, mimeType);
-  const { error: uploadError } = await bucket.upload(path, original, { upsert: false });
-  if (uploadError) throw new Error(uploadError.message);
-  const uploadedPaths = [path];
+  const displayPath = memoryDisplayPath(path, mimeType);
 
   try {
+    const originalUpload = await bucket.upload(path, original, { upsert: false });
+    if (originalUpload.error)
+      throw new Error("No pudimos subir el original.", { cause: originalUpload.error });
     if (preview) {
-      const previewPath = memoryDisplayPath(path, mimeType);
-      const { error } = await bucket.upload(previewPath, preview, { upsert: false });
-      if (error) throw new Error(error.message);
-      uploadedPaths.push(previewPath);
+      const previewUpload = await bucket.upload(displayPath, preview, { upsert: false });
+      if (previewUpload.error)
+        throw new Error("No pudimos subir la vista previa.", { cause: previewUpload.error });
     }
-
-    const { error } = await db.from("memories").insert({
-      ...values,
-      id,
-      user_id: user.id,
-      storage_path: path,
-      size_bytes: file.size,
-      mime_type: mimeType,
-      media_type: mimeType.startsWith("video/") ? "video" : "photo",
-    });
-    if (error) throw new Error(error.message);
+    const parameters = {
+      p_space: spaceId,
+      p_id: id,
+      p_title: values.title,
+      p_story: values.story,
+      p_location: values.location,
+      p_captured_on: values.captured_on,
+      p_group: groupId ?? null,
+    };
+    let result = await db.rpc("finish_memory_upload", parameters);
+    if (result.error && !result.error.code)
+      result = await db.rpc("finish_memory_upload", parameters);
+    if (result.error)
+      throw new Error("No pudimos guardar el recuerdo en este espacio.", { cause: result.error });
   } catch (error) {
-    const { error: cleanupError } = await bucket.remove(uploadedPaths);
-    if (!cleanupError) throw error;
-    throw new Error(
-      "No se pudo guardar el recuerdo ni limpiar los archivos cargados. Revisa Storage.",
-      { cause: error },
-    );
+    const cancellation = await db.rpc("cancel_memory_upload", { p_space: spaceId, p_id: id });
+    if (cancellation.data) {
+      const cleanup = await bucket.remove(preview ? [path, displayPath] : [path]);
+      if (cleanup.error)
+        throw new Error("La carga quedó cancelada y la limpieza del archivo quedó pendiente.", {
+          cause: error,
+        });
+    }
+    throw error;
   }
-  if (groupId) {
-    const { error } = await db
-      .from("group_members")
-      .insert({ group_id: groupId, memory_id: id, user_id: user.id });
-    if (error) return { warning: "El recuerdo se guardó, pero no se pudo añadir al álbum." };
-  }
-  return { warning: null };
 }
-export async function updateMemory(id: string, info: Info) {
-  const { error } = await browserClient()
+
+export async function updateMemory(spaceId: string, id: string, info: Info) {
+  const { data, error } = await browserClient()
     .from("memories")
     .update(memorySchema.parse(info))
-    .eq("id", id);
-  if (error) throw new Error(error.message);
+    .eq("space_id", spaceId)
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) throw new Error("No pudimos editar el recuerdo.", { cause: error });
 }
+
 export async function removeMemory(memory: Memory) {
-  const db = browserClient();
-  const paths = new Set([
-    memory.storage_path,
-    memoryDisplayPath(memory.storage_path, memory.mime_type),
-  ]);
-  const { error } = await db.storage.from("memories").remove([...paths]);
-  if (error) throw new Error(error.message);
-  const result = await db.from("memories").delete().eq("id", memory.id);
-  if (result.error)
-    throw new Error(
-      "Archivo eliminado, pero no se pudo borrar su registro. Reintenta la eliminación.",
-    );
+  const { data, error } = await browserClient()
+    .from("memories")
+    .delete()
+    .eq("space_id", memory.space_id)
+    .eq("id", memory.id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data)
+    throw new Error("No pudimos retirar el recuerdo del espacio.", { cause: error });
+}
+
+export async function transferMemory(memory: Memory, destination: string, move: boolean) {
+  const { error } = await browserClient().rpc("transfer_memory", {
+    p_from: memory.space_id,
+    p_memory: memory.id,
+    p_to: destination,
+    p_move: move,
+  });
+  if (error?.code === "22023" || error?.code === "23503")
+    throw new Error("Quita los vínculos del recuerdo con álbumes o planes antes de trasladarlo.");
+  if (error) throw new Error("No pudimos aplicar el cambio entre espacios.", { cause: error });
 }

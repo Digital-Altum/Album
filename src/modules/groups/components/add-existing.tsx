@@ -13,6 +13,8 @@ import { Alert } from "@/shared/components/ui/alert";
 import { Media } from "@/shared/components/media";
 import type { Group, Memory } from "@/modules/memories/lib/types";
 import { assignMemory } from "../api/mutations";
+import { useSpace } from "@/modules/constellations/components/space-provider";
+import { canContribute, canManageContribution } from "@/modules/constellations/lib/context";
 export function AddExisting({
   group,
   memories,
@@ -25,6 +27,8 @@ export function AddExisting({
   const router = useRouter(),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
+  const space = useSpace();
+  if (!canContribute(space)) return null;
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -43,16 +47,18 @@ export function AddExisting({
             {message && <Alert>{message}</Alert>}
             {memories.length === 0 && <p className="muted">Primero añade un recuerdo.</p>}
             {memories.map((m) => {
-              const has = group.memories.some((x) => x.id === m.id);
+              const linkAuthor = group.membershipAuthors[m.id];
+              const has = Boolean(linkAuthor);
+              const canChange = !linkAuthor || canManageContribution(space, linkAuthor);
               return (
                 <button
                   key={m.id}
-                  disabled={busy}
+                  disabled={busy || !canChange}
                   onClick={async () => {
                     setBusy(true);
                     setMessage("");
                     try {
-                      await assignMemory(group.id, m.id, !has);
+                      await assignMemory(space.active.id, group.id, m.id, !has);
                       router.refresh();
                     } catch (e) {
                       setMessage((e as Error).message);
@@ -66,7 +72,9 @@ export function AddExisting({
                     <Media memory={m} />
                   </div>
                   <span className="flex-1">{m.title}</span>
-                  <span className="text-sm text-primary">{has ? "Quitar" : "Añadir"}</span>
+                  <span className="text-sm text-primary">
+                    {!canChange ? "Vinculado" : has ? "Quitar" : "Añadir"}
+                  </span>
                 </button>
               );
             })}

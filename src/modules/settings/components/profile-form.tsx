@@ -50,8 +50,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
           try {
             const { error } = await browserClient().auth.signOut();
             if (error) throw new Error(error.message);
-            router.replace("/login");
-            router.refresh();
+            window.location.replace("/login");
           } catch (e) {
             setMessage((e as Error).message);
           } finally {

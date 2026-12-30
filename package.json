@@ -1,5 +1,5 @@
 {
-  "name": "siempre-web",
+  "name": "universo-web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -20,8 +20,10 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "heic-to": "^1.6.7",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.468.0",
     "next": "^15.5.0",
+    "perfect-freehand": "^1.2.3",
     "radix-ui": "^1.10.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -31,6 +33,7 @@
     "zod": "^3.25.0"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

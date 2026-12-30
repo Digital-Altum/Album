@@ -1,47 +1,69 @@
 "use client";
+
 import { browserClient } from "@/shared/supabase/browser";
 import { z } from "zod";
-export async function createGroup(title: string, description: string) {
-  const values = z
-    .object({ title: z.string().trim().min(1).max(100), description: z.string().trim().max(2000) })
-    .parse({ title, description });
-  const db = browserClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-  if (!user) throw new Error("Inicia sesión nuevamente.");
-  const { data, error } = await db
+
+const groupFields = z.object({
+  title: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(2000),
+});
+
+export async function createGroup(spaceId: string, title: string, description: string) {
+  const fields = groupFields.parse({ title, description });
+  const { data, error } = await browserClient()
     .from("memory_groups")
-    .insert({ ...values, kind: "album", user_id: user.id })
+    .insert({ ...fields, kind: "album", space_id: spaceId })
     .select("id")
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error("No pudimos crear la agrupación en este espacio.", { cause: error });
   return data.id;
 }
-export async function assignMemory(groupId: string, memoryId: string, add: boolean) {
-  const db = browserClient();
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-  if (!user) throw new Error("Inicia sesión nuevamente.");
-  const { error } = add
-    ? await db
-        .from("group_members")
-        .upsert(
-          { group_id: groupId, memory_id: memoryId, user_id: user.id },
-          { onConflict: "group_id,memory_id", ignoreDuplicates: true },
-        )
-    : await db.from("group_members").delete().eq("group_id", groupId).eq("memory_id", memoryId);
-  if (error) throw new Error(error.message);
+
+export async function assignMemory(
+  spaceId: string,
+  groupId: string,
+  memoryId: string,
+  add: boolean,
+) {
+  const table = browserClient().from("group_members");
+  if (add) {
+    const { error } = await table.upsert(
+      { group_id: groupId, memory_id: memoryId, space_id: spaceId },
+      { onConflict: "group_id,memory_id", ignoreDuplicates: true },
+    );
+    if (error)
+      throw new Error("No pudimos vincular el recuerdo en este espacio.", { cause: error });
+    return;
+  }
+  const { data, error } = await table
+    .delete()
+    .eq("space_id", spaceId)
+    .eq("group_id", groupId)
+    .eq("memory_id", memoryId)
+    .select("memory_id")
+    .maybeSingle();
+  if (error || !data) throw new Error("No pudimos quitar ese vínculo.", { cause: error });
 }
-export async function editGroup(id: string, title: string, description: string) {
-  const fields = z
-    .object({ title: z.string().trim().min(1).max(100), description: z.string().trim().max(2000) })
-    .parse({ title, description });
-  const { error } = await browserClient().from("memory_groups").update(fields).eq("id", id);
-  if (error) throw new Error(error.message);
+
+export async function editGroup(spaceId: string, id: string, title: string, description: string) {
+  const fields = groupFields.parse({ title, description });
+  const { error, data } = await browserClient()
+    .from("memory_groups")
+    .update(fields)
+    .eq("space_id", spaceId)
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) throw new Error("No pudimos guardar los cambios.", { cause: error });
 }
-export async function deleteGroup(id: string) {
-  const { error } = await browserClient().from("memory_groups").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+
+export async function deleteGroup(spaceId: string, id: string) {
+  const { error, data } = await browserClient()
+    .from("memory_groups")
+    .delete()
+    .eq("space_id", spaceId)
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) throw new Error("No pudimos retirar la agrupación.", { cause: error });
 }

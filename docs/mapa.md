@@ -1,0 +1,9 @@
+# Mapa de lugares
+
+Universo utiliza Leaflet 1.9 para marcadores, agrupamiento y polígonos. El mapa base utiliza Natural Earth 1:110m v5.1.2, en dominio público. Los estados se guardan por código de país y nivel. Marcar una visita o un lugar conserva el estado de su territorio. [Leaflet](https://leafletjs.com/reference-1.9.4.html) · [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
+
+Las capas ADM1 y ADM2 se cargan bajo demanda desde geoBoundaries Open cuando hay polígonos simplificados. El mapa muestra la atribución y la licencia de la capa. Las entidades usan los códigos oficiales donde existen y el identificador de geoBoundaries para el resto. Los cambios de identificadores de una edición pueden requerir reconciliar colores guardados. [Datos y licencias de geoBoundaries](https://www.geoboundaries.org/api)
+
+`NEXT_PUBLIC_MAPTILER_KEY` activa las calles y `UNIVERSO_MAPTILER_GEOCODING_KEY` activa la búsqueda explícita de direcciones. Esta búsqueda envía el texto al proveedor. MapTiler publica cuotas y tarifas por uso, con 100 000 solicitudes de API y 1 000 sesiones de búsqueda mensuales para su opción Free consultada. Las teselas raster de 512 píxeles cuentan como cuatro solicitudes. El modo base conserva los polígonos, la selección manual y los marcadores cuando estas claves están vacías. [Precios](https://www.maptiler.com/cloud/pricing/) · [API de búsqueda](https://docs.maptiler.com/cloud/api/geocoding/)
+
+Los servidores públicos de teselas de OpenStreetMap funcionan con capacidad limitada y sin garantía. Nominatim público limita a una solicitud por segundo por aplicación y restringe ciertos usos. Ambos quedan fuera del flujo predeterminado. [Política de teselas](https://operations.osmfoundation.org/policies/tiles/) · [Política de Nominatim](https://operations.osmfoundation.org/policies/nominatim/)

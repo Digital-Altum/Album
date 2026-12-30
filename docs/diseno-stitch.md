@@ -1,11 +1,11 @@
 ---
-name: "Siempre — Santuario Digital de Memorias"
+name: "Universo — Santuario Digital de Memorias"
 description: "Sistema de diseño editorial, íntimo y atemporal para preservar recuerdos personales en fotografía, video y escritura."
 ---
 
 ## Overview
 
-**Siempre** es un santuario digital personal para preservar recuerdos significativos: fotografías, videos, álbumes, colecciones y relatos escritos. Combina la intimidad de un diario manuscrito, la elegancia de un libro de fotografía de mesa y la claridad de una galería contemporánea.
+**Universo** es un santuario digital personal para preservar recuerdos significativos: fotografías, videos, álbumes, colecciones y relatos escritos. Combina la intimidad de un diario manuscrito, la elegancia de un libro de fotografía de mesa y la claridad de una galería contemporánea.
 
 El estilo visual es **editorial, nostálgico, íntimo, cinematográfico y minimalista**. Las fotografías y los videos son siempre los protagonistas absolutos; la interfaz retrocede con generosos espacios en blanco, tipografía serif expresiva, superficies cálidas de papel marfil y lino, y detalles sutiles sin ruido visual.
 

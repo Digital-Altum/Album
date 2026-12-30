@@ -7,9 +7,13 @@ import { MemoryGrid } from "@/modules/memories/components/memory-grid";
 import { getPlaces } from "@/modules/places/api/queries";
 import { EmptyState } from "@/shared/components/empty-state";
 import { FavoriteButton } from "../components/favorite-button";
+import { constellationPath } from "@/modules/constellations/lib/context";
 
-export default async function FavoritesPage() {
-  const [{ memories, groups, demo }, places] = await Promise.all([getLibrary(), getPlaces()]);
+export default async function FavoritesPage({ constellationId }: { constellationId: string }) {
+  const [{ memories, groups, demo }, places] = await Promise.all([
+    getLibrary(constellationId),
+    getPlaces(constellationId),
+  ]);
   const favoriteMemories = memories.filter((memory) => memory.is_favorite);
   const favoriteAlbums = groups.filter((album) => album.is_favorite);
   const favoritePlaces = places.filter((place) => place.is_favorite);
@@ -19,7 +23,7 @@ export default async function FavoritesPage() {
     <div className="grid gap-8">
       <PageHeading
         title="Mis favoritos"
-        description="Los recuerdos, álbumes y lugares a los que quieres volver."
+        description="Los recuerdos, álbumes y lugares que has guardado en esta constelación."
       />
       {empty && (
         <EmptyState
@@ -54,7 +58,7 @@ export default async function FavoritesPage() {
               >
                 <Link
                   className="flex items-center gap-2 text-link"
-                  href={`/lugares#lugar-${place.id}`}
+                  href={`${constellationPath(constellationId)}/lugares#lugar-${place.id}`}
                 >
                   <MapPin className="size-4 shrink-0" aria-hidden />
                   {place.name}

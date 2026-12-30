@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { getLibrary } from "@/modules/memories/api/library";
-import { requireSession } from "@/modules/auth/api/session";
 import { Button } from "@/shared/components/ui/button";
 import { Media } from "@/shared/components/media";
 import { EmptyState } from "@/shared/components/empty-state";
@@ -9,8 +8,14 @@ import { MemoryGrid } from "@/modules/memories/components/memory-grid";
 import { UploadDialog } from "@/modules/memories/components/upload-dialog";
 import { GroupCard } from "@/modules/groups/components/group-card";
 import { formatDate, localDay } from "@/modules/memories/lib/dates";
-export default async function DashboardPage() {
-  const [{ memories, groups, demo }, session] = await Promise.all([getLibrary(), requireSession()]);
+import { getSpaceContext } from "@/modules/constellations/api/context";
+import { canContribute, constellationPath } from "@/modules/constellations/lib/context";
+export default async function DashboardPage({ constellationId }: { constellationId: string }) {
+  const [{ memories, groups, demo }, space] = await Promise.all([
+    getLibrary(constellationId),
+    getSpaceContext(constellationId),
+  ]);
+  const basePath = constellationPath(constellationId);
   const hero = demo ? memories.find((m) => m.id === "2") : memories[0];
   const featured = demo
     ? memories.find((m) => m.id === "3")
@@ -23,30 +28,27 @@ export default async function DashboardPage() {
     )
     .slice(0, 2);
   const albums = groups.slice(0, 4);
-  const name =
-    typeof session.user?.user_metadata?.display_name === "string"
-      ? session.user.user_metadata.display_name
-      : "";
   const favorites = memories.filter((m) => m.is_favorite).slice(0, 4);
   return (
     <div className="grid gap-12 md:gap-16">
       <section className="grid items-center gap-8 md:grid-cols-12 md:gap-10">
         <div className="grid content-center gap-5 md:col-span-5">
-          <p className="text-xs font-medium text-primary">
-            {formatDate(today)} · Tu espacio privado
-          </p>
-          <h1 className="page-title leading-[1.02]">
-            {name ? `Hola, ${name}` : "Hay momentos que merecen quedarse."}
-          </h1>
-          <p className="max-w-md text-base leading-7 muted">
-            {memories.length
-              ? `Has guardado ${memories.filter((m) => m.media_type === "photo").length} fotografías y ${memories.filter((m) => m.media_type === "video").length} videos. Tómate un momento para volver a lo que importa.`
-              : "Aquí comienza tu historia. Guarda fotografías, videos y palabras para volver a ellos siempre."}
-          </p>
-          <div>
+          <p className="text-xs font-medium text-primary">{formatDate(today)}</p>
+          <h1 className="page-title leading-[1.02]">{space.active.name}</h1>
+          {space.active.description && (
+            <p className="max-w-md whitespace-pre-wrap leading-7 muted">
+              {space.active.description}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
-              <Link href="/linea-del-tiempo">Recorrer mi línea del tiempo</Link>
+              <Link href={`${basePath}/linea-del-tiempo`}>Recorrer la línea del tiempo</Link>
             </Button>
+            {!demo && space.active.role === "owner" && (
+              <Button asChild variant="outline">
+                <Link href={`${basePath}/configuracion#invitar`}>Invitar a alguien</Link>
+              </Button>
+            )}
           </div>
         </div>
         <div className="md:col-span-7">
@@ -67,8 +69,12 @@ export default async function DashboardPage() {
           ) : (
             <div className="flex aspect-[16/10] items-center justify-center rounded-xl bg-secondary p-5">
               <EmptyState
-                title="Tu primer recuerdo"
-                description="Comienza con una foto o un video especial."
+                title="El primer recuerdo"
+                description={
+                  canContribute(space)
+                    ? "Comienza con una foto o un video especial."
+                    : "Aquí aparecerán los recuerdos que compartan los participantes."
+                }
                 action={<UploadDialog demo={demo} groups={groups} />}
               />
             </div>
@@ -118,7 +124,7 @@ export default async function DashboardPage() {
       <section className="section-rule grid gap-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="section-title">Álbumes recientes</h2>
-          <Link href="/albumes" className="text-link">
+          <Link href={`${basePath}/albumes`} className="text-link">
             Ver todos los álbumes →
           </Link>
         </div>
@@ -133,9 +139,11 @@ export default async function DashboardPage() {
             title="Cada álbum, una historia"
             description="Agrupa tus recuerdos de viajes, familia o momentos especiales."
             action={
-              <Button variant="outline" asChild>
-                <Link href="/albumes">Crear un álbum</Link>
-              </Button>
+              canContribute(space) && (
+                <Button variant="outline" asChild>
+                  <Link href={`${basePath}/albumes`}>Crear un álbum</Link>
+                </Button>
+              )
             }
           />
         )}
@@ -144,7 +152,7 @@ export default async function DashboardPage() {
         <div className="grid gap-4 md:col-span-8">
           <div className="flex items-baseline justify-between">
             <h2 className="section-title">Recuerdos recientes</h2>
-            <Link className="text-link" href="/linea-del-tiempo">
+            <Link className="text-link" href={`${basePath}/linea-del-tiempo`}>
               Ver todos
             </Link>
           </div>
@@ -153,7 +161,7 @@ export default async function DashboardPage() {
         <div className="grid content-start gap-4 md:col-span-4">
           <div className="flex items-baseline justify-between">
             <h2 className="section-title">Recuerdos favoritos</h2>
-            <Link className="text-link" href="/favoritos">
+            <Link className="text-link" href={`${basePath}/favoritos`}>
               Ver todos
             </Link>
           </div>

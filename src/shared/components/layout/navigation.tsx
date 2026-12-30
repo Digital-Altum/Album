@@ -1,10 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { CalendarDays, Heart, Home, Images, MapPin, Menu, Search, UserRound } from "lucide-react";
-import { Input } from "@/shared/components/ui/input";
+import { usePathname } from "next/navigation";
+import {
+  CalendarDays,
+  ChevronDown,
+  Compass,
+  Heart,
+  Home,
+  Images,
+  Mail,
+  MapPin,
+  Menu,
+  Pencil,
+  NotebookPen,
+  Settings,
+  UserRound,
+} from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetClose,
@@ -14,116 +33,200 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/shared/components/ui/sheet";
+import { APP_NAME } from "@/shared/lib/brand";
 import { cn } from "@/shared/lib/utils";
 
-const links = [
-  { href: "/", label: "Inicio", icon: Home },
-  { href: "/linea-del-tiempo", label: "Línea del tiempo", icon: CalendarDays },
-  { href: "/albumes", label: "Álbumes", icon: Images },
-  { href: "/lugares", label: "Lugares", icon: MapPin },
-  { href: "/favoritos", label: "Favoritos", icon: Heart },
+const home = { suffix: "", label: "Inicio", icon: Home };
+const settings = { suffix: "/configuracion", label: "Configuración", icon: Settings };
+const sections = [
+  {
+    label: "Recordar",
+    links: [
+      { suffix: "/linea-del-tiempo", label: "Línea del tiempo", icon: CalendarDays },
+      { suffix: "/albumes", label: "Álbumes", icon: Images },
+      { suffix: "/favoritos", label: "Favoritos", icon: Heart },
+    ],
+  },
+  {
+    label: "Explorar",
+    links: [
+      { suffix: "/lugares", label: "Lugares", icon: MapPin },
+      { suffix: "/planes", label: "Planes", icon: Compass },
+    ],
+  },
+  {
+    label: "Crear",
+    links: [
+      { suffix: "/pizarras", label: "Pizarras", icon: Pencil },
+      { suffix: "/diario", label: "Diario", icon: NotebookPen },
+      { suffix: "/capsulas", label: "Cápsulas", icon: Mail },
+    ],
+  },
 ];
-const profile = { href: "/perfil", label: "Mi perfil", icon: UserRound };
 
-export function Navigation() {
+export function Navigation({
+  basePath,
+  name,
+  demo,
+}: {
+  basePath?: string;
+  name?: string;
+  demo?: boolean;
+}) {
   const path = usePathname();
-  const router = useRouter();
-  const isActive = (href: string) => path === href || path.startsWith(href + "/");
+  const shortcuts = demo ? [home] : [home, settings];
+  const selected = (suffix: string) =>
+    path === basePath + suffix || Boolean(suffix && path.startsWith(basePath + suffix + "/"));
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background">
-      <div className="container-page flex min-h-16 items-center justify-between gap-6 py-2 lg:min-h-[76px]">
-        <Link href="/" className="font-display text-[35px] leading-none tracking-tight">
-          Siempre
+    <header className="sticky top-0 z-30 border-b bg-background">
+      <div className="container-page flex min-h-16 items-center gap-3 py-2 sm:gap-5">
+        <Link
+          href="/constelaciones"
+          className="shrink-0 font-display text-[32px] leading-none tracking-tight"
+          aria-label={`${APP_NAME} · Mis constelaciones`}
+        >
+          {APP_NAME}
         </Link>
-        <nav aria-label="Navegación principal" className="hidden items-center gap-6 lg:flex">
-          {links.map(({ href, label }) => (
+        {basePath && (
+          <Link
+            href={basePath}
+            className="min-w-0 flex-1 truncate border-l pl-3 text-sm font-medium sm:pl-5"
+          >
+            {name}
+          </Link>
+        )}
+        {!demo && (
+          <Button
+            variant="outline"
+            size="icon"
+            className={cn("shrink-0", !basePath && "ml-auto")}
+            asChild
+          >
+            <Link href="/perfil" aria-label="Mi perfil">
+              <UserRound />
+            </Link>
+          </Button>
+        )}
+        {basePath && (
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Abrir menú"
+                className="size-11 shrink-0 lg:hidden"
+              >
+                <Menu />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[min(85vw,22rem)] overflow-y-auto">
+              <SheetHeader className="px-6 pt-6">
+                <SheetTitle className="font-display text-3xl font-normal wrap-anywhere">
+                  {name}
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  Navegación de esta constelación
+                </SheetDescription>
+              </SheetHeader>
+              <nav aria-label="Navegación de la constelación" className="grid gap-1 px-4 pb-4">
+                {shortcuts.map(({ suffix, label, icon: Icon }) => (
+                  <SheetClose key={suffix} asChild>
+                    <Link
+                      href={basePath + suffix}
+                      aria-current={selected(suffix) ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm hover:bg-secondary",
+                        selected(suffix) && "bg-secondary font-medium text-primary",
+                      )}
+                    >
+                      <Icon className="size-5" aria-hidden />
+                      {label}
+                    </Link>
+                  </SheetClose>
+                ))}
+                {sections.map((section) => (
+                  <div key={section.label} className="mt-1 border-t pt-2">
+                    <p className="px-3 text-xs font-medium muted">{section.label}</p>
+                    {section.links.map(({ suffix, label, icon: Icon }) => (
+                      <SheetClose key={suffix} asChild>
+                        <Link
+                          href={basePath + suffix}
+                          aria-current={selected(suffix) ? "page" : undefined}
+                          className={cn(
+                            "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm hover:bg-secondary",
+                            selected(suffix) && "bg-secondary font-medium text-primary",
+                          )}
+                        >
+                          <Icon className="size-5" aria-hidden />
+                          {label}
+                        </Link>
+                      </SheetClose>
+                    ))}
+                  </div>
+                ))}
+                <SheetClose asChild>
+                  <Link
+                    href="/constelaciones"
+                    className="flex min-h-12 items-center px-3 text-sm text-primary"
+                  >
+                    ← Mis constelaciones
+                  </Link>
+                </SheetClose>
+              </nav>
+            </SheetContent>
+          </Sheet>
+        )}
+      </div>
+      {basePath && (
+        <nav
+          aria-label="Navegación de la constelación"
+          className="container-page hidden flex-wrap items-center gap-x-6 lg:flex"
+        >
+          {shortcuts.map(({ suffix, label }) => (
             <Link
-              key={href}
-              href={href}
-              aria-current={isActive(href) ? "page" : undefined}
+              key={suffix}
+              href={basePath + suffix}
+              aria-current={selected(suffix) ? "page" : undefined}
               className={cn(
                 "border-b-2 border-transparent py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground",
-                isActive(href) && "border-primary text-foreground",
+                selected(suffix) && "border-primary text-foreground",
               )}
             >
               {label}
             </Link>
           ))}
+          {sections.map((section) => (
+            <DropdownMenu key={section.label}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    section.links.some(({ suffix }) => selected(suffix)) && "text-primary",
+                  )}
+                >
+                  {section.label}
+                  <ChevronDown className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {section.links.map(({ suffix, label, icon: Icon }) => (
+                  <DropdownMenuItem asChild key={suffix}>
+                    <Link
+                      href={basePath + suffix}
+                      aria-current={selected(suffix) ? "page" : undefined}
+                    >
+                      <Icon aria-hidden />
+                      {label}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ))}
         </nav>
-        <div className="hidden items-center gap-2 lg:flex">
-          <form
-            className="relative hidden xl:block"
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const query = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-              router.push(`/linea-del-tiempo?q=${encodeURIComponent(query)}`);
-            }}
-          >
-            <Input
-              name="q"
-              type="search"
-              aria-label="Buscar recuerdos"
-              placeholder="Buscar..."
-              className="w-40 rounded-full bg-secondary pr-9"
-            />
-            <button
-              type="submit"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-              aria-label="Buscar"
-            >
-              <Search size={15} />
-            </button>
-          </form>
-          <Button variant="outline" size="icon" asChild>
-            <Link
-              aria-label={profile.label}
-              href={profile.href}
-              aria-current={isActive(profile.href) ? "page" : undefined}
-            >
-              <UserRound />
-            </Link>
-          </Button>
-        </div>
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              className="size-11 lg:hidden"
-              aria-label="Abrir menú"
-            >
-              <Menu className="size-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="w-[min(85vw,22rem)] overflow-y-auto">
-            <SheetHeader className="px-6 pt-6">
-              <SheetTitle className="font-display text-4xl font-normal">Siempre</SheetTitle>
-              <SheetDescription className="sr-only">
-                Navegación de tu álbum digital y perfil.
-              </SheetDescription>
-            </SheetHeader>
-            <nav aria-label="Navegación principal" className="grid gap-1 px-4 pb-4">
-              {[...links, profile].map(({ href, label, icon: Icon }) => (
-                <SheetClose key={href} asChild>
-                  <Link
-                    href={href}
-                    aria-current={isActive(href) ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm hover:bg-secondary",
-                      isActive(href) && "bg-secondary font-medium text-primary",
-                    )}
-                  >
-                    <Icon className="size-5" aria-hidden />
-                    {label}
-                  </Link>
-                </SheetClose>
-              ))}
-            </nav>
-          </SheetContent>
-        </Sheet>
-      </div>
+      )}
     </header>
   );
 }

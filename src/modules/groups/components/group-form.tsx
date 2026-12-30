@@ -17,9 +17,17 @@ import { Label } from "@/shared/components/ui/label";
 import { Alert } from "@/shared/components/ui/alert";
 import { createGroup, editGroup, deleteGroup } from "../api/mutations";
 import type { Group } from "@/modules/memories/lib/types";
+import { useSpace } from "@/modules/constellations/components/space-provider";
+import {
+  canContribute,
+  canManageContribution,
+  constellationPath,
+} from "@/modules/constellations/lib/context";
 export function GroupForm({ demo, existing }: { demo: boolean; existing?: Group }) {
   const router = useRouter(),
     uid = useId();
+  const space = useSpace();
+  const route = `${constellationPath(space.active.id)}/albumes`;
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
@@ -31,13 +39,22 @@ export function GroupForm({ demo, existing }: { demo: boolean; existing?: Group 
     setMessage("");
     try {
       if (existing) {
-        await editGroup(existing.id, String(data.get("title")), String(data.get("description")));
+        await editGroup(
+          space.active.id,
+          existing.id,
+          String(data.get("title")),
+          String(data.get("description")),
+        );
         setOpen(false);
         router.refresh();
       } else {
-        const id = await createGroup(String(data.get("title")), String(data.get("description")));
+        const id = await createGroup(
+          space.active.id,
+          String(data.get("title")),
+          String(data.get("description")),
+        );
         setOpen(false);
-        router.push(`/albumes/${id}`);
+        router.push(`${route}/${id}`);
         router.refresh();
       }
     } catch (error) {
@@ -46,6 +63,8 @@ export function GroupForm({ demo, existing }: { demo: boolean; existing?: Group 
       setBusy(false);
     }
   }
+  if (existing ? !canManageContribution(space, existing.user_id) : !canContribute(space))
+    return null;
   return (
     <Dialog
       open={open}
@@ -73,7 +92,7 @@ export function GroupForm({ demo, existing }: { demo: boolean; existing?: Group 
           </DialogDescription>
         </DialogHeader>
         {demo ? (
-          <Alert>Configura Supabase para crear y editar tus álbumes.</Alert>
+          <Alert>Configura Supabase para crear y editar álbumes.</Alert>
         ) : (
           <form className="grid gap-4" onSubmit={submit}>
             <div className="field">
@@ -109,9 +128,9 @@ export function GroupForm({ demo, existing }: { demo: boolean; existing?: Group 
                     onClick={async () => {
                       setBusy(true);
                       try {
-                        await deleteGroup(existing.id);
+                        await deleteGroup(space.active.id, existing.id);
                         setOpen(false);
-                        router.push("/albumes");
+                        router.push(route);
                         router.refresh();
                       } catch (e) {
                         setMessage((e as Error).message);

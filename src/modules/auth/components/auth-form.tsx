@@ -1,14 +1,19 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { browserClient } from "@/shared/supabase/browser";
+import { APP_NAME } from "@/shared/lib/brand";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Alert } from "@/shared/components/ui/alert";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
-export function AuthForm({ initialError = false }: { initialError?: boolean }) {
-  const router = useRouter();
+export function AuthForm({
+  initialError = false,
+  destination = "/",
+}: {
+  initialError?: boolean;
+  destination?: "/" | "/constelaciones" | "/invitaciones";
+}) {
   const [mode, setMode] = useState("login"),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(
@@ -43,8 +48,7 @@ export function AuthForm({ initialError = false }: { initialError?: boolean }) {
         const { error } = await db.auth.signInWithPassword({ email, password });
         if (error) throw new Error(error.message);
       }
-      router.replace("/");
-      router.refresh();
+      window.location.replace(destination);
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
@@ -93,7 +97,7 @@ export function AuthForm({ initialError = false }: { initialError?: boolean }) {
         </div>
         {message && <Alert>{message}</Alert>}
         <Button disabled={busy} type="submit">
-          {busy ? "Un momento…" : mode === "signup" ? "Crear mi cuenta" : "Entrar a Siempre"}
+          {busy ? "Un momento…" : mode === "signup" ? "Crear mi cuenta" : `Entrar a ${APP_NAME}`}
         </Button>
       </form>
     </div>

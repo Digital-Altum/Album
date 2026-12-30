@@ -3,6 +3,7 @@ import { Images } from "lucide-react";
 import type { Group } from "@/modules/memories/lib/types";
 import { Media } from "@/shared/components/media";
 import { FavoriteButton } from "@/modules/favorites/components/favorite-button";
+import { constellationPath } from "@/modules/constellations/lib/context";
 export function GroupCard({
   group,
   demo,
@@ -14,7 +15,10 @@ export function GroupCard({
 }) {
   return (
     <article className="relative min-w-0">
-      <Link href={`/albumes/${group.id}`} className="group block">
+      <Link
+        href={`${constellationPath(group.space_id)}/albumes/${group.id}`}
+        className="group block"
+      >
         <div className={`photo-frame ${portrait ? "aspect-[4/5]" : "aspect-[4/3]"}`}>
           {group.memories[0] ? (
             <Media memory={group.memories[0]} />

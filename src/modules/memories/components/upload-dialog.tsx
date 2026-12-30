@@ -27,6 +27,8 @@ import { memorySchema } from "../lib/validation";
 import { ACCEPTED_TYPES, validateFile } from "../lib/media";
 import { localDay } from "../lib/dates";
 import { PlaceField } from "@/modules/places/components/place-field";
+import { useSpace } from "@/modules/constellations/components/space-provider";
+import { canContribute } from "@/modules/constellations/lib/context";
 type Option = { id: string; title: string };
 export function UploadDialog({
   demo,
@@ -41,6 +43,7 @@ export function UploadDialog({
 }) {
   const router = useRouter(),
     uid = useId();
+  const space = useSpace();
   const [open, setOpen] = useState(false),
     [files, setFiles] = useState<File[]>([]),
     [group, setGroup] = useState(groupId ?? "none"),
@@ -73,7 +76,6 @@ export function UploadDialog({
     setBusy(true);
     setMessage("");
     let completed = 0;
-    const warnings: string[] = [];
     try {
       const entries = files.map((file, i) =>
         memorySchema.parse({
@@ -87,17 +89,16 @@ export function UploadDialog({
       );
       for (let i = 0; i < files.length; i++) {
         setProgress(`Guardando ${i + 1} de ${files.length}…`);
-        const result = await uploadMemory(
+        await uploadMemory(
+          space.active.id,
           files[i],
           entries[i],
           group === "none" ? undefined : group,
         );
         completed++;
-        if (result.warning) warnings.push(result.warning);
       }
       setFiles([]);
-      if (warnings.length) setMessage(warnings.join(" "));
-      else setOpen(false);
+      setOpen(false);
     } catch (error) {
       setFiles((current) => current.slice(completed));
       setMessage(`${completed ? completed + " guardados. " : ""}${(error as Error).message}`);
@@ -107,6 +108,7 @@ export function UploadDialog({
       router.refresh();
     }
   }
+  if (!canContribute(space)) return null;
   return (
     <Dialog
       open={open}
@@ -190,13 +192,13 @@ export function UploadDialog({
               <PlaceField disabled={busy} />
             </div>
             <div className="field">
-              <Label>Álbum</Label>
+              <Label htmlFor={uid + "g"}>Álbum</Label>
               <Select value={group} onValueChange={setGroup} disabled={busy}>
-                <SelectTrigger aria-label="Álbum">
+                <SelectTrigger id={uid + "g"}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Sin álbum</SelectItem>
+                  <SelectItem value="none">Sin agrupar</SelectItem>
                   {groups.map((g) => (
                     <SelectItem key={g.id} value={g.id}>
                       {g.title}

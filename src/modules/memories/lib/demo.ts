@@ -34,6 +34,8 @@ const memories: Memory[] = example
   .map(([id, title, captured_on, location, story], i) => ({
     id,
     user_id: "demo",
+    space_id: "demo",
+    author_name: "Una persona de Universo",
     title,
     captured_on,
     location,
@@ -61,18 +63,27 @@ const groups: Group[] = [
   title: title as string,
   kind: kind as Group["kind"],
   user_id: "demo",
+  space_id: "demo",
   description: "",
   is_favorite: id === "familia",
   created_at: "2026-12-29",
   memories: memories.filter((m) => (ids as string[]).includes(m.id)),
+  membershipAuthors: {},
 }));
 export const demoLibrary: Library = { memories, groups, members: [], demo: true };
 export const demoPlaces: PlaceRow[] = [...new Set(memories.map((memory) => memory.location))].map(
   (name) => ({
     id: placeId(name),
     user_id: "demo",
+    space_id: "demo",
     name,
     is_favorite: name === "Casa de los abuelos",
+    latitude: null,
+    longitude: null,
+    address: "",
+    description: "",
+    status: "unvisited",
+    visited_on: null,
     created_at: "2026-12-29",
   }),
 );
